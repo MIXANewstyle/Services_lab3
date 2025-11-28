@@ -25,7 +25,7 @@ public class TestController {
         // 1. Генерируем список машин в памяти
         for (int i = 0; i < count; i++) {
             cars.add(new Car(
-                    null, // ID пусть генерирует база
+                    null, // ID генерирует база
                     "Brand-" + i,
                     "Model-" + i,
                     2000 + (i % 24), // Год от 2000 до 2023
@@ -35,8 +35,7 @@ public class TestController {
 
         // 2. Засекаем время начала
         long startTime = System.currentTimeMillis();
-
-        // 3. Сохраняем ВСЕ разом (saveAll быстрее, чем save по одному)
+        //3.
         carRepository.saveAll(cars);
 
         // 4. Засекаем время конца
@@ -53,8 +52,8 @@ public class TestController {
     public String clearDatabase() {
         long startTime = System.currentTimeMillis();
 
-        long countBefore = carRepository.count(); // Узнаем, сколько было
-        carRepository.deleteAll(); // Удаляем всё
+        long countBefore = carRepository.count();
+        carRepository.deleteAll();
 
         long endTime = System.currentTimeMillis();
         long duration = endTime - startTime;

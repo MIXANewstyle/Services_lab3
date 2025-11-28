@@ -30,52 +30,52 @@ public class CarController {
         this.redisTemplate = redisTemplate;
     }
 
-    // --- GET ALL (Без кэша или с кэшем списка - пока оставим без, это сложнее) ---
     @GetMapping
     public List<Car> getAllCars() {
         return carRepository.findAll();
     }
 
-    // --- GET BY ID (С КЭШИРОВАНИЕМ) ---
+    // Get by id кэширование
     @GetMapping("/{id}")
     public Car getCarById(@PathVariable String id) throws JsonProcessingException {
-        // 1. Формируем уникальный ключ для Redis
-        String key = "car:" + id;
+        // 1. Засекаем время начала
+        long startTime = System.currentTimeMillis();
 
-        // 2. Пытаемся найти данные в кэше (Redis)
+        String key = "car:" + id;
         String cachedCarJson = redisTemplate.opsForValue().get(key);
 
         if (cachedCarJson != null) {
-            // CACHE HIT (Попадание в кэш)
-            System.out.println("Returning from Redis: " + id); // Для наглядности в консоли
-            // Превращаем JSON-строку обратно в объект Car
-            return objectMapper.readValue(cachedCarJson, Car.class);
+            //1. найдено в кеше
+            Car car = objectMapper.readValue(cachedCarJson, Car.class);
+
+            long endTime = System.currentTimeMillis();
+            System.out.println(">> FROM REDIS: " + (endTime - startTime) + " ms");
+
+            return car;
         }
 
-        // 3. CACHE MISS (В кэше нет) -> Идем в Базу Данных
-        System.out.println("Returning from MongoDB: " + id);
+        // 2. База данных
+
         Car car = carRepository.findById(id).orElse(null);
 
         if (car != null) {
-            // 4. Если нашли в базе — сохраняем в Redis на будущее
             String carJson = objectMapper.writeValueAsString(car);
-
-            // Записываем в Redis с временем жизни 5 минут (чтобы данные не протухали навечно)
             redisTemplate.opsForValue().set(key, carJson, 5, TimeUnit.MINUTES);
         }
+
+        long endTime = System.currentTimeMillis();
+        System.out.println(">> FROM MONGODB: " + (endTime - startTime) + " ms");
 
         return car;
     }
 
-    // --- POST (Добавление) ---
+    // добавлние
     @PostMapping
     public Car addCar(@RequestBody Car car) {
         return carRepository.save(car);
     }
 
-    // --- PUT (Обновление) ---
-    // ВАЖНО: Если мы обновляем машину, нужно удалить старую запись из кэша!
-    // Иначе клиент будет получать старые данные из Redis, хотя в MongoDB они новые.
+    // обновление
     @PutMapping("/{id}")
     public Car updateCar(@PathVariable String id, @RequestBody Car carDetails) {
         Optional<Car> carOptional = carRepository.findById(id);
@@ -98,7 +98,7 @@ public class CarController {
         return null;
     }
 
-    // --- DELETE (Удаление) ---
+    // удаление
     // Тоже нужно чистить кэш
     @DeleteMapping("/{id}")
     public void deleteCar(@PathVariable String id) {

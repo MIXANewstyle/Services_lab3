@@ -6,7 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface CarRepository extends MongoRepository<Car, String> {
-    // Здесь пусто!
-    // Мы наследуемся от MongoRepository.
+    // Наследуемся от MongoRepository.
     // Spring сам сгенерирует методы: findAll, save, findById, deleteById.
 }
